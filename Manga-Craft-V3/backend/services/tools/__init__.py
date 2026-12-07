@@ -1,0 +1,1 @@
+"""Tool implementations, grouped by family (memory tools now, panel tools later)."""
