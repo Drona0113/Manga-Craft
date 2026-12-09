@@ -74,6 +74,34 @@ async def generate_reply(messages: list, models: list = None) -> str:
 
     raise last_error or RuntimeError("All models failed to respond")
 
+async def complete_with_tools(mesages:list,tools:list,models:list=None):
+    """
+    One model call that may return tool calls.
+
+    Like generate_reply, but returns the whole assistant message object
+    (which holds .content and/or .tool_calls) instead of just the text.
+    The agent loop reads .tool_calls from it to decide what to run next.
+    """
+
+    client=get_client()
+    model_chain=models or get_model_chain()
+    last_error=None
+
+    for model in model_chain:
+        try:
+            response=await client.chat.completions.create(
+                model=model,
+                messages=mesages,
+                temperature=0.7,
+                tools=tools,
+            )
+            return response.choices[0].message
+        except Exception as error:
+            logger.warning("Model %s (tools) failed, trying next: %s", model, error)
+            last_error=error
+
+    raise last_error or RuntimeError("All models failed to respond")
+
 
 async def stream_reply(messages: list, models: list = None):
     """

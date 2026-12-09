@@ -16,6 +16,9 @@ from api.memories import router as memories_router
 from api.panels import router as panels_router
 from api.chat import router as chat_router
 
+import logging
+logging.basicConfig(level=logging.INFO)
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager"""

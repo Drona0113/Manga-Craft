@@ -19,11 +19,12 @@ GET_PROJECT_MEMORY_TOOL={
     "type":"function",
     "function":{
         "name":"get_project_memory",
-        "description":(
-            "Retrieve the project's stored memories, optionally filtered by type. "
-            "Use this for broad requests such as 'what is remembered about this "
-            "project', 'show me the character information', or 'what has been "
-            "established so far'. For a single targeted fact, use search_project."
+        "description": (
+            "Retrieve the project's stored memories in a SINGLE call. When "
+            "memory_type is omitted it returns ALL memories at once, so never "
+            "call this tool once per type. Use it for broad requests such as "
+            "'what is remembered about this project' or 'what has been "
+            "established so far'. For one targeted fact, use search_project."
         ),
         "parameters":{
             "type":"object",
@@ -31,9 +32,9 @@ GET_PROJECT_MEMORY_TOOL={
                 "memory_type":{
                     "type":["string","null"],
                     "enum":MEMORY_TYPES,
-                    "description":(
-                        "Optional category to filter by. If omitted, all "
-                        "memories are returned."
+                    "description": (
+                        "Optional category to filter by. Leave this out to "
+                        "get everything in one call."
                     ),
                 }
             },

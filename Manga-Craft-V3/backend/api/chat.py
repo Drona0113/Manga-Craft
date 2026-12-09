@@ -13,6 +13,7 @@ from models import Conversation, Message, User
 from schemas.chat import ChatRequest, ChatResponse
 from services.ai_service import generate_reply, stream_reply
 from services.context_builder import build_project_context
+from services.agent import run_agent
 from api.conversations import create_assistant_message_internal
 from auth.auth_utils import get_current_user
 
@@ -23,7 +24,10 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 SYSTEM_PROMPT = (
     "You are MangaCraft, a helpful assistant for creating manga. "
     "Use the project context below to give specific, consistent advice. "
-    "If the user asks about something not in the context, say so honestly."
+    "If the user asks about something not in the context, say so honestly. "
+    "When you use a tool, call it once to get everything you need rather "
+    "than repeating it for each category. Answer the user as soon as you "
+    "have enough information instead of calling more tools."
 )
 
 # How many recent messages to include as "working memory".
@@ -68,9 +72,9 @@ async def send_chat_message(
     for message in recent:
         ai_messages.append({"role": message.role, "content": message.content})
 
-    # 4. Ask the AI (tries each model until one responds)
+    # 4. Ask the AI (through the agent loop (it may call tools first)
     try:
-        reply_text = await generate_reply(ai_messages)
+        reply_text = await run_agent(ai_messages,project_id=conversation.project_id,user_id=str(current_user.id))
     except Exception as error:
         logger.error("AI generation failed: %s", error)
         raise HTTPException(status_code=502, detail="The AI service is unavailable. Please try again.")
