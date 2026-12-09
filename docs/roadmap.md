@@ -151,12 +151,12 @@ V3, V4, V5 are phases of the same app, not separate apps. Each version is built 
 - **Must Complete Before V3.12**: Complete — streaming verified, context builder tested
 
 #### V3.12: Tool Calling System Migration
-- [ ] Not Started
+- [ ] In Progress (M1/M2 done; M3.1 non-streaming verified; M3.2 streaming pending)
 - **Goal**: Migrate V2 tool calling system to V3 with proper structure and integration
 - **Technologies**: Tool registry, Tool executor, Tool schemas, Project memory tools, Panel tools
-- **What is Implemented**: Tool registry, tool executor, memory tools, panel tools, tool authorization
+- **What is Implemented**: Tool schemas, tool executor (with protected-argument security), tool registry, async memory tools (get/search/context registered; save built but not registered until the approval UI), and the agent loop. Non-streaming `/chat/` uses the agent loop; streaming `/chat/stream` wiring is pending (M3.2).
 - **V2 Functionality Preserved/Migrated**: V2 tool calling concept preserved, V2 tool schemas preserved
-- **Tests/Success Criteria**: AI can call tools, tools execute correctly, project memory tools work
+- **Tests/Success Criteria**: AI can call tools, tools execute correctly, project memory tools work — verified in Swagger (tool executes against MongoDB; over-calling fixed via tool description + system prompt)
 - **Must Complete Before V3.13**: Tool registry tested, tool executor verified, memory tools tested
 
 #### V3.13: Multimodal Panel Analysis
@@ -173,6 +173,7 @@ V3, V4, V5 are phases of the same app, not separate apps. Each version is built 
 - **Goal**: Implement RAG (Retrieval-Augmented Generation) with vector search for semantic memory retrieval
 - **Technologies**: Embedding generation, Vector embeddings storage, Vector search, RAG context builder
 - **What is Implemented**: Embedding service, vector embeddings in MongoDB, vector search endpoint, RAG context builder
+- **Related cleanup**: Trim `context_builder` to a small stub (project name/description + memory count) once RAG retrieval is reliable; `search_project` becomes the primary retrieval path (see decisions.md ADR)
 - **V2 Functionality Preserved/Enhanced**: V2 memory search enhanced (now semantic), V2 project context enhanced
 - **Tests/Success Criteria**: Can generate embeddings, vector search returns relevant results, RAG context builder works
 - **Must Complete Before V3.15**: Embedding service tested, vector search verified, RAG context builder tested

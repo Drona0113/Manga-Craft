@@ -317,6 +317,18 @@ This document records important architectural and design decisions made during M
 **Alternatives Considered**: Open registration with owner-paid key (rejected: drain risk); subscriptions (deferred to V8)
 **Trade-offs**: Limits reduce convenience; BYOK adds user friction
 
+### V3.12 read tools intentionally overlap context_builder
+**Date**: 2026-12-09
+**Context**: During V3.12 testing, the memory read tools (`get_project_memory`, `get_project_context`) returned the same data that `context_builder` already injects into the system prompt every turn, so the visible answer was unchanged whether or not a tool ran. This raised the question of whether the tools are needed at all.
+**Decision**: Keep the read tools. They are knowingly redundant at current (small) scale. `context_builder` will be trimmed to a small stub (project name/description + memory count) when RAG lands in V3.14, at which point `search_project` becomes the primary retrieval path.
+**Rationale**:
+- `context_builder` (push) is simple but sends ALL memories every message; it scales poorly and dilutes the prompt as a project grows.
+- Tools (pull) retrieve on demand and survive scale; `search_project` is the seed of RAG in V3.14.
+- The write tool (`save_project_memory`) and all V4+ tools need the agent loop built here; the loop is the real deliverable of V3.12.
+- Trimming `context_builder` too early would make the AI answer blind, since retrieval quality is insufficient until RAG.
+**Alternatives Considered**: Drop the read tools now (rejected: removes the scaling path and the loop's purpose)
+**Trade-offs**: Tools add an extra LLM round (latency/cost) and non-determinism; accepted in exchange for a scaling retrieval path and write capability
+
 ---
 
 ## Future Decisions
