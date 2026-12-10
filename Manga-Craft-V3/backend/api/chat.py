@@ -13,7 +13,7 @@ from models import Conversation, Message, User
 from schemas.chat import ChatRequest, ChatResponse
 from services.ai_service import generate_reply, stream_reply
 from services.context_builder import build_project_context
-from services.agent import run_agent
+from services.agent import run_agent, stream_agent
 from api.conversations import create_assistant_message_internal
 from auth.auth_utils import get_current_user
 
@@ -96,20 +96,24 @@ def sse_event(data: dict) -> str:
     return f"data: {json.dumps(data)}\n\n"
 
 
-async def stream_reply_events(conversation_id: str, user_message, ai_messages):
+async def stream_reply_events(conversation_id: str, user_message, ai_messages, project_id: str, user_id: str):
     """
-    SSE generator: yields tokens as text, then saves the full reply at the end.
+    SSE generator: streams the agent's answer token by token (the agent may
+    call tools first, invisibly), then saves the full reply at the end.
     """
     # Tell the browser the user message is saved so it can refresh the list.
     yield sse_event({"type": "start", "user_message_id": str(user_message.id)})
 
     collected = []
     try:
-        async for token in stream_reply(ai_messages):
+        async for token in stream_agent(ai_messages, project_id=project_id, user_id=user_id):
             collected.append(token)
             yield sse_event({"type": "token", "content": token})
 
         full_reply = "".join(collected).strip()
+        logger.info("Streamed reply (%s chars): %r", len(full_reply), full_reply[:200])
+        if not full_reply:
+            full_reply = "I could not produce a reply this time. Please try again."
         assistant_message = await create_assistant_message_internal(
             conversation_id, full_reply
         )
@@ -160,7 +164,13 @@ async def stream_chat_message(
         ai_messages.append({"role": message.role, "content": message.content})
 
     return StreamingResponse(
-        stream_reply_events(payload.conversation_id, user_message, ai_messages),
+        stream_reply_events(
+            payload.conversation_id,
+            user_message,
+            ai_messages,
+            project_id=conversation.project_id,
+            user_id=str(current_user.id),
+        ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

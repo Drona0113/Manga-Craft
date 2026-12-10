@@ -236,10 +236,15 @@ async def get_messages(
     if not conversation or conversation.user_id != str(current_user.id):
         raise HTTPException(status_code=403, detail="Not authorized to access this conversation")
     
-    # Paginated retrieval (offset-based) - chronological order (oldest first)
+    # Paginated retrieval (offset-based).
+    # Fetch NEWEST-first so skip=0 returns the most recent messages (a chat
+    # should open on the latest turns), then reverse each page back to
+    # chronological order for display. "Load older" (skip = loaded count)
+    # therefore walks backwards through history.
     messages = await Message.find(
         {"conversation_id": conversation_id}
-    ).sort("created_at").skip(skip).limit(limit).to_list()
+    ).sort("-created_at").skip(skip).limit(limit).to_list()
+    messages.reverse()
     
     # Get total count
     total = await Message.find({"conversation_id": conversation_id}).count()

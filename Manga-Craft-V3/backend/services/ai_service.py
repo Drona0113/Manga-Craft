@@ -8,6 +8,7 @@ library and just point it at OpenRouter's base URL.
 
 import os
 import logging
+from types import SimpleNamespace
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 
@@ -17,10 +18,15 @@ logger = logging.getLogger(__name__)
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# Chat models, tried in order. If the first is rate-limited (429),
-# the next one is used automatically.
-PRIMARY_MODEL = os.getenv("OPENROUTER_MODEL", "google/gemini-2.5-flash-lite")
-FALLBACK_MODELS = ["google/gemini-2.5-flash"]
+# Chat models, tried in order. If the first is rate-limited (429) or fails,
+# the next one is used automatically. All entries here MUST be free
+# (`openrouter/free` or a `:free` variant): if a paid model appears in the
+# chain, OpenRouter bills your balance whenever it falls back to it.
+# Free tier: 20 req/min and 50 req/day (1000/day after buying $10 credits).
+# Each agent round counts as one request. Pick models from
+# https://openrouter.ai/models?supported_parameters=tools
+PRIMARY_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
+FALLBACK_MODELS = ["baidu/ernie-5.5-flash-preview:free"]
 
 
 def get_model_chain() -> list:
@@ -138,3 +144,77 @@ async def stream_reply(messages: list, models: list = None):
             last_error = error
 
     raise last_error or RuntimeError("All models failed to respond")
+
+
+async def stream_model_call(messages: list, tools: list = None, models: list = None):
+    """
+    Stream ONE model call, yielding events:
+      {"type": "token", "content": "..."}          each text piece as it arrives
+      {"type": "tool_calls", "tool_calls": [...]}  once, if the model asked for tools
+      {"type": "done"}                             once, if it sent plain text only
+
+    Tool calls arrive in pieces, so we accumulate them: the name arrives once,
+    the arguments arrive in fragments. `index` tells us which tool call a
+    fragment belongs to (the model can request several at once).
+    """
+    client = get_client()
+    model_chain = models or get_model_chain()
+    last_error = None
+
+    for model in model_chain:
+        try:
+            kwargs = {
+                "model": model,
+                "messages": messages,
+                "temperature": 0.7,
+                "stream": True,
+            }
+            if tools:
+                kwargs["tools"] = tools
+
+            stream = await client.chat.completions.create(**kwargs)
+
+            buffer = {}
+            async for chunk in stream:
+                if not chunk.choices:
+                    continue
+                delta = chunk.choices[0].delta
+
+                if delta.content:
+                    yield {"type": "token", "content": delta.content}
+
+                if delta.tool_calls:
+                    for part in delta.tool_calls:
+                        slot = buffer.setdefault(
+                            part.index, {"id": "", "name": "", "arguments": ""}
+                        )
+                        if part.id:
+                            slot["id"] = part.id
+                        if part.function:
+                            if part.function.name:
+                                slot["name"] = part.function.name
+                            if part.function.arguments:
+                                slot["arguments"] += part.function.arguments
+
+            if buffer:
+                tool_calls = [
+                    SimpleNamespace(
+                        id=slot["id"],
+                        function=SimpleNamespace(
+                            name=slot["name"], arguments=slot["arguments"]
+                        ),
+                    )
+                    for _, slot in sorted(buffer.items())
+                ]
+                yield {"type": "tool_calls", "tool_calls": tool_calls}
+            else:
+                yield {"type": "done"}
+            return
+        except Exception as error:
+            logger.warning("Streaming model %s failed, trying next: %s", model, error)
+            last_error = error
+
+    raise last_error or RuntimeError("All models failed to respond")
+
+
+          
