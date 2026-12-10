@@ -151,13 +151,14 @@ V3, V4, V5 are phases of the same app, not separate apps. Each version is built 
 - **Must Complete Before V3.12**: Complete — streaming verified, context builder tested
 
 #### V3.12: Tool Calling System Migration
-- [ ] In Progress (M1/M2 done; M3.1 non-streaming verified; M3.2 streaming pending)
+- [x] Completed (M1/M2 + M3.1 non-streaming + M3.2 streaming)
 - **Goal**: Migrate V2 tool calling system to V3 with proper structure and integration
-- **Technologies**: Tool registry, Tool executor, Tool schemas, Project memory tools, Panel tools
-- **What is Implemented**: Tool schemas, tool executor (with protected-argument security), tool registry, async memory tools (get/search/context registered; save built but not registered until the approval UI), and the agent loop. Non-streaming `/chat/` uses the agent loop; streaming `/chat/stream` wiring is pending (M3.2).
+- **Technologies**: Tool registry, Tool executor, Tool schemas, Project memory tools
+- **What is Implemented**: Tool schemas, tool executor (with protected-argument security), tool registry, async memory tools (get/search/context registered; save built but not registered until the approval UI), and the agent loop. Non-streaming `/chat/` and streaming `/chat/stream` both use the agent loop; streaming tool calls are buffered and executed in a hidden round. Tool-round narration is discarded so only the final answer is streamed and saved.
 - **V2 Functionality Preserved/Migrated**: V2 tool calling concept preserved, V2 tool schemas preserved
-- **Tests/Success Criteria**: AI can call tools, tools execute correctly, project memory tools work — verified in Swagger (tool executes against MongoDB; over-calling fixed via tool description + system prompt)
+- **Tests/Success Criteria**: AI can call tools, tools execute correctly, project memory tools work — verified in the streaming UI (tools execute against MongoDB; over-calling fixed via tool description + system prompt)
 - **Must Complete Before V3.13**: Tool registry tested, tool executor verified, memory tools tested
+- **Completion Date**: 2026-12-10
 
 #### V3.13: Multimodal Panel Analysis
 - [ ] Not Started

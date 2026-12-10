@@ -2,9 +2,9 @@
 
 ## Current Status
 
-**Date**: 2026-11-25
-**Current Phase**: V3.11 - AI Orchestration Layer (Completed) → next V3.12
-**Overall Progress**: Phase 11 of 20 (55%)
+**Date**: 2026-12-10
+**Current Phase**: V3.12 - Tool Calling System Migration (Completed) → next V3.13
+**Overall Progress**: Phase 12 of 20 (60%)
 **Product Direction**: Creator-focused (Option B). Versions are cumulative milestones of one application; V4 = Manga Intelligence, V5 = Visual Creation Studio. Collaboration is best-effort. Guiding principle: keep the concepts, cut the cathedrals.
 
 ## Pre-V3 Work Completed
@@ -460,7 +460,7 @@
 - **Status**: [x] Completed (M1 non-streaming + M2 streaming)
 - **What Was Implemented**:
   - AI service (`services/ai_service.py`) calling OpenRouter via the OpenAI-compatible SDK
-  - Model fallback chain (primary `google/gemini-2.5-flash-lite` -> fallback `google/gemini-2.5-flash`) to survive provider 429 rate limits
+  - Model fallback chain (primary `openrouter/free` -> fallback `baidu/ernie-5.5-flash-preview:free`) to survive provider 429 rate limits (free-only chain; paid models use the balance and are avoided in dev)
   - Context builder (`services/context_builder.py`): assembles project name, description, Project Memory (all types), and panel metadata into a system-prompt briefing
   - Chat endpoint (`api/chat.py`, `POST /chat/`): saves the user message, builds context, generates a reply, saves and returns the assistant message
   - Bounded context window: only the most recent 20 messages (working memory) are sent; older messages remain in the DB
@@ -498,15 +498,46 @@
   - ✅ M2: refresh after streaming shows the saved full reply (no data loss)
   - ✅ M2: non-streaming POST /chat/ retained as a fallback
 - **Known Limitations**:
-  - Context limit is message-count based (20), not token-counted
+  - Context limit is message-count based (40 as of V3.12), not token-counted
   - Full Project Memory is injected (no relevance filtering yet -> RAG in V3.14)
-  - No AI tool calling yet (V3.12): the AI receives panel *metadata* only, not the image
+  - AI tool calling shipped in V3.12; the AI still receives panel *metadata* only, not the image (vision in V3.13)
   - Context bound is message-count based (not token-counted)
 - **Next Phase**: V3.12 - Tool Calling System Migration
 - **Unfinished Work**: None
 - **Completion Date**: 2026-11-26
 
-### V3.12-V3.20
+### V3.12: Tool Calling System Migration
+- **Status**: [x] Completed (M1/M2 + M3.1 non-streaming + M3.2 streaming)
+- **What Was Implemented**:
+  - Tool schemas (`services/tool_schemas.py`): JSON menu for the model (get_project_memory, search_project, get_project_context)
+  - Tool executor (`services/tool_executor.py`): runs a requested tool, strips server-injected protected arguments (project_id/user_id), returns a "tool" message
+  - Tool registry (`services/tool_registry.py`): maps tool names to async functions; `save_project_memory` intentionally left dormant until the approval UI exists
+  - Memory tools (`services/tools/memory_tools.py`): get_project_memory, search_project ($regex), get_project_context
+  - Agent loop (`services/agent.py`): run_agent (non-streaming) and stream_agent (streaming); MAX_TOOL_ROUNDS guard; tool calls buffered server-side and run in a hidden round
+  - Streaming integration in `api/chat.py`: tool calls execute inside `/chat/stream` without breaking SSE
+  - Tool-round narration discarded: only the final answer is streamed and saved
+  - Prompt framing: system prompt now treats both Project Memory AND conversation history as sources of truth
+  - Recent-message window widened from 20 to 40 rows (~20 turns)
+- **Files Created**:
+  - `backend/services/tool_schemas.py`, `backend/services/tool_executor.py`, `backend/services/tool_registry.py`, `backend/services/tools/memory_tools.py`, `backend/services/agent.py`
+- **Files Modified**:
+  - `backend/api/chat.py` - agent loop wiring, prompt framing, window size
+  - `backend/api/conversations.py` - newest-first message pagination
+- **Tests/Verification**:
+  - ✅ AI calls tools; tools execute against MongoDB (get_project_memory, search_project, get_project_context)
+  - ✅ Over-calling fixed (single call via tool descriptions + system prompt)
+  - ✅ Streaming: tool calls run inside `/chat/stream` and the final answer streams/saves correctly
+  - ✅ Tool-round narration no longer leaks into the saved reply
+  - ✅ AI now answers from conversation history, not only Project Memory
+- **Known Limitations**:
+  - `search_project` uses literal `$regex` (semantic search pending V3.14 RAG)
+  - Read tools overlap with `context_builder` at small scale (kept for future scaling)
+  - `save_project_memory` dormant until the approval UI exists (chat facts not yet durable beyond the recent-message window)
+- **Next Phase**: V3.13 - Multimodal Panel Analysis
+- **Unfinished Work**: None
+- **Completion Date**: 2026-12-10
+
+### V3.13-V3.20
 - **Status**: [ ] Not Started
 - **Details**: See roadmap.md for complete phase descriptions
 
