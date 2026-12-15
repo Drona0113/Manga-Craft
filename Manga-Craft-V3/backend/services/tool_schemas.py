@@ -113,3 +113,50 @@ SAVE_PROJECT_MEMORY_TOOL={
         },
     },
 }
+
+ANALYZE_PANEL_TOOL={
+    "type":"function",
+    "function":{
+        "name":"analyze_panel",
+        "description": (
+            "Look at one uploaded manga panel image and describe it: camera "
+            "angle, composition, characters, and mood. Use this when the user "
+            "asks what is in a panel or wants a panel described. You must pass "
+            "the panel_id the user refers to. This reads only visible tones; "
+            "it will not guess colors."
+        ),
+        "parameters":{
+            "type":"object",
+            "properties":{
+                "panel_id":{
+                    "type":"string",
+                    "description":"The id of the panel to analyze."
+                }
+            },
+            "required":["panel_id"],
+        },
+    },
+}
+
+COMPOSITION_ANALYSIS_TOOL={
+    "type":"function",
+    "function":{
+        "name":"composition_analysis",
+        "description": (
+            "Look at one uploaded manga panel and analyze only its "
+            "composition: camera angle, framing, panel layout, negative space, "
+            "and how the eye flows through the frame. Use this for layout or "
+            "shot questions. You must pass the panel_id the user refers to."
+        ),
+        "parameters":{
+            "type":"object",
+            "properties":{
+                "panel_id":{
+                    "type":"string",
+                    "description":"The id of the panel to analyze."
+                }
+            },
+            "required":["panel_id"],
+        },
+    },
+}
