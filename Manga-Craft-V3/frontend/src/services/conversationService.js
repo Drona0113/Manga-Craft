@@ -62,7 +62,7 @@ export const conversationService = {
 
   // Stream an AI reply using Server-Sent Events (SSE).
   // Unlike axios, fetch lets us read the response body piece by piece.
-  streamChatMessage: async (conversationId, content, handlers = {}) => {
+  streamChatMessage: async (conversationId, content, handlers = {}, panelId = null) => {
     const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
     const token = localStorage.getItem('token');
 
@@ -72,7 +72,7 @@ export const conversationService = {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ conversation_id: conversationId, content }),
+      body: JSON.stringify({ conversation_id: conversationId, content, panel_id: panelId }),
     });
 
     if (!response.ok || !response.body) {

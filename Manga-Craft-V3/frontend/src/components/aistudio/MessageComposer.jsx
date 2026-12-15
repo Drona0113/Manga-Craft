@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Send, Paperclip, X } from 'lucide-react';
 
-function MessageComposer({ onSendMessage, disabled = false }) {
+function MessageComposer({ onSendMessage, disabled = false, initialContent = '' }) {
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
   const [attachment, setAttachment] = useState(null);
@@ -50,6 +50,11 @@ function MessageComposer({ onSendMessage, disabled = false }) {
   const handleRemoveAttachment = () => {
     setAttachment(null);
   };
+
+  // Fill the box when a panel is attached from the Panels tab.
+  useEffect(() => {
+    if (initialContent) setContent(initialContent);
+  }, [initialContent]);
 
   return (
     <div className="p-4 border-t border-[var(--border)] bg-[var(--bg-surface)]">

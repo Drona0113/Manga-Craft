@@ -15,6 +15,7 @@ class Message(Document):
     conversation_id: str = Indexed()  # Foreign key to Conversation
     role: str                          # "user" or "assistant"
     content: str                       # Message content
+    panel_id: Optional[str] = None     # Optional panel the user attached
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     # Future extensibility (NOT implementing in V3.8):

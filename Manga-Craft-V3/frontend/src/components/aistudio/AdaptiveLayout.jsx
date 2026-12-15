@@ -30,6 +30,7 @@ function AdaptiveLayout() {
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [toolsData, setToolsData] = useState({});
+  const [pendingPanel, setPendingPanel] = useState(null);
 
   // Save tool to localStorage when it changes
   useEffect(() => {
@@ -69,10 +70,15 @@ function AdaptiveLayout() {
     }
   };
 
+  const handleAnalyzePanel = (panel) => {
+    setPendingPanel(panel);
+    setActiveTool('chat');
+  };
+
   const renderToolArea = () => {
     switch (activeTool) {
       case 'chat':
-        return <ChatWorkspace projectId={projectId} conversationId={conversationId} />;
+        return <ChatWorkspace projectId={projectId} conversationId={conversationId} pendingPanel={pendingPanel} />;
       case 'panels':
         return <PanelsWorkspace panels={toolsData.panels || []} projectId={projectId} />;
       case 'characters':
@@ -308,6 +314,13 @@ function AdaptiveLayout() {
                     >
                       <Plus className="w-4 h-4 rotate-45" />
                 </button>
+                    <button
+                      onClick={() => handleAnalyzePanel(panel)}
+                      className="absolute top-2 left-2 p-2 bg-[var(--accent)] text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Analyze with AI"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                    </button>
                   </div>
                 ))}
               </div>

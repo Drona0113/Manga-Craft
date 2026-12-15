@@ -51,6 +51,8 @@ class MessageResponse(BaseModel):
     conversation_id: str
     role: str
     content: str
+    panel_id: Optional[str] = None
+    panel_file_path: Optional[str] = None
     created_at: str
     
     class Config:

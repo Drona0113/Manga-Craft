@@ -53,7 +53,8 @@ async def send_chat_message(
     user_message = Message(
         conversation_id=payload.conversation_id,
         role="user",
-        content=payload.content.strip()
+        content=payload.content.strip(),
+        panel_id=payload.panel_id
     )
     await user_message.insert()
 
@@ -70,7 +71,10 @@ async def send_chat_message(
 
     ai_messages = [{"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{context}"}]
     for message in recent:
-        ai_messages.append({"role": message.role, "content": message.content})
+        content = message.content
+        if message.panel_id:
+            content += f"\n\n[Attached panel_id: {message.panel_id}]"
+        ai_messages.append({"role": message.role, "content": content})
 
     # 4. Ask the AI (through the agent loop (it may call tools first)
     try:
@@ -148,7 +152,8 @@ async def stream_chat_message(
     user_message = Message(
         conversation_id=payload.conversation_id,
         role="user",
-        content=payload.content.strip()
+        content=payload.content.strip(),
+        panel_id=payload.panel_id
     )
     await user_message.insert()
 
@@ -161,7 +166,10 @@ async def stream_chat_message(
 
     ai_messages = [{"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{context}"}]
     for message in recent:
-        ai_messages.append({"role": message.role, "content": message.content})
+        content = message.content
+        if message.panel_id:
+            content += f"\n\n[Attached panel_id: {message.panel_id}]"
+        ai_messages.append({"role": message.role, "content": content})
 
     return StreamingResponse(
         stream_reply_events(

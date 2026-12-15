@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from typing import List
 from datetime import datetime, timezone
 import logging
-from models import Project, Conversation, Message, User
+from models import Project, Conversation, Message, User, Panel
 from schemas.conversation import (
     ConversationCreate,
     ConversationUpdate,
@@ -248,7 +248,14 @@ async def get_messages(
     
     # Get total count
     total = await Message.find({"conversation_id": conversation_id}).count()
-    
+
+    # Resolve each attached panel's file path so the UI can show the image.
+    panel_paths = {}
+    for msg in messages:
+        if msg.panel_id and msg.panel_id not in panel_paths:
+            panel = await Panel.get(msg.panel_id)
+            panel_paths[msg.panel_id] = panel.file_path if panel else None
+
     return MessagesListResponse(
         messages=[
             MessageResponse(
@@ -256,6 +263,8 @@ async def get_messages(
                 conversation_id=msg.conversation_id,
                 role=msg.role,
                 content=msg.content,
+                panel_id=msg.panel_id,
+                panel_file_path=panel_paths.get(msg.panel_id),
                 created_at=to_utc_iso(msg.created_at)
             )
             for msg in messages

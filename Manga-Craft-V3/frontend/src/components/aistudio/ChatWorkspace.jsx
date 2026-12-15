@@ -5,7 +5,7 @@ import { MessageSquare, Sparkles } from 'lucide-react';
 import MessageList from './MessageList';
 import MessageComposer from './MessageComposer';
 
-function ChatWorkspace({ projectId, conversationId }) {
+function ChatWorkspace({ projectId, conversationId, pendingPanel }) {
   const navigate = useNavigate();
   const [conversation, setConversation] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -59,7 +59,7 @@ function ChatWorkspace({ projectId, conversationId }) {
           setDisplayedContent('');
           setError(message);
         },
-      });
+      }, pendingPanel?.id);
     } catch (err) {
       console.error('Failed to stream message:', err);
       setIsStreaming(false);
@@ -169,7 +169,14 @@ function ChatWorkspace({ projectId, conversationId }) {
       </div>
 
       {/* Message Composer */}
-      <MessageComposer onSendMessage={handleSendMessage} />
+      <MessageComposer
+        onSendMessage={handleSendMessage}
+        initialContent={
+          pendingPanel
+            ? `Analyze this panel "${pendingPanel.file_name}".`
+            : ''
+        }
+      />
     </div>
   );
 }

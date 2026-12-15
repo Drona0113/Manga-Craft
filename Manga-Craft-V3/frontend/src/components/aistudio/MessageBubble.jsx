@@ -11,6 +11,13 @@ function MessageBubble({ message, isStreaming = false }) {
         }`}
       >
         <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
+          {message.panel_file_path && (
+            <img
+              src={`http://localhost:8000/${message.panel_file_path}`}
+              alt="Attached panel"
+              className="w-40 h-40 object-cover rounded-lg mb-2 border border-black/10"
+            />
+          )}
           {message.content}
           {isStreaming && (
             <span className="inline-block w-2 h-4 ml-0.5 align-middle bg-[var(--accent)] animate-pulse" />
