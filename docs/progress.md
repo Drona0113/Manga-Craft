@@ -537,7 +537,22 @@
 - **Unfinished Work**: None
 - **Completion Date**: 2026-12-10
 
-### V3.13-V3.20
+### V3.13: Multimodal Panel Analysis
+- **Status**: [ ] In Progress (M1 + M2 + M3 done; end-to-end vision verification pending)
+- **Sub-steps (V3.13-local, NOT "Milestone 2")**:
+  - **M1 (Vision Service)**: `backend/services/vision_service.py`, `backend/test_vision.py`
+  - **M2 (Panel Tools)**: `backend/services/tools/panel_tools.py` (`analyze_panel`, `composition_analysis`, `TONALITY_INSTRUCTION`)
+  - **M3 (Integration)**: `backend/services/tool_schemas.py` + `backend/services/tool_registry.py` (tools registered)
+- **Tests/Verification**:
+  - ✅ Tools registered; agent requests `analyze_panel` when given a `panel_id`
+  - ❌ Vision call unverified: free vision pools return 429 (`upstream_provider_shared_pool`) / timeout on the pinned free models
+- **Known Limitations**:
+  - Free vision models are rate-limited (20 req/min, 50/day) and can time out; vision is best-effort until a paid model is used in production
+  - A tool round streams no tokens, so the UI shows the typing indicator until the final answer (fail-fast now bounds this)
+- **Next Phase**: V3.14 - RAG & Vector Search
+- **Unfinished Work**: End-to-end vision verification on a real panel
+
+### V3.14-V3.20
 - **Status**: [ ] Not Started
 - **Details**: See roadmap.md for complete phase descriptions
 

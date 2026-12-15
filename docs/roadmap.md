@@ -161,9 +161,13 @@ V3, V4, V5 are phases of the same app, not separate apps. Each version is built 
 - **Completion Date**: 2026-12-10
 
 #### V3.13: Multimodal Panel Analysis
-- [ ] Not Started
+- [ ] In Progress (M1 + M2 + M3 implemented; end-to-end vision verification pending)
 - **Goal**: Implement AI-powered panel analysis and composition analysis in V3
 - **Technologies**: Vision model integration, Panel analysis tool, Composition analysis tool
+- **Sub-steps (V3.13-local, NOT "Milestone 2")**:
+  - **M1 (Vision Service)**: `services/vision_service.py` (base64 encoding + `analyze_image`) and `test_vision.py`.
+  - **M2 (Panel Tools)**: `services/tools/panel_tools.py` (`analyze_panel`, `composition_analysis`, `TONALITY_INSTRUCTION`).
+  - **M3 (Integration)**: `tool_schemas.py` + `tool_registry.py` register the tools so the chat agent can call them.
 - **What is Implemented**: Panel analysis tool, composition analysis tool, image encoding, visual intent detection
 - **V2 Functionality Preserved/Migrated**: V2 panel analysis preserved, V2 composition analysis preserved
 - **Tests/Success Criteria**: Can analyze selected panel, can analyze composition, vision model works
@@ -175,6 +179,7 @@ V3, V4, V5 are phases of the same app, not separate apps. Each version is built 
 - **Technologies**: Embedding generation, Vector embeddings storage, Vector search, RAG context builder
 - **What is Implemented**: Embedding service, vector embeddings in MongoDB, vector search endpoint, RAG context builder
 - **Related cleanup**: Trim `context_builder` to a small stub (project name/description + memory count) once RAG retrieval is reliable; `search_project` becomes the primary retrieval path (see decisions.md ADR)
+- **Related caching follow-up**: Cache each panel's AI analysis (e.g. a `Panel.analysis` field) so repeat `analyze_panel`/`composition_analysis` calls return the saved text instead of re-calling the (rate-limited/paid) vision model. Sync the accepted analysis into Project Memory so RAG can retrieve it by meaning. Must stay editable and regenerable, so an unsatisfying analysis is never permanently locked in.
 - **V2 Functionality Preserved/Enhanced**: V2 memory search enhanced (now semantic), V2 project context enhanced
 - **Tests/Success Criteria**: Can generate embeddings, vector search returns relevant results, RAG context builder works
 - **Must Complete Before V3.15**: Embedding service tested, vector search verified, RAG context builder tested
@@ -185,6 +190,7 @@ V3, V4, V5 are phases of the same app, not separate apps. Each version is built 
 - **Technologies**: Image generation provider interface, Hugging Face provider, OpenRouter provider
 - **What is Implemented**: Provider interface, Hugging Face provider, Image generation service, Reference CRUD
 - **V2 Functionality Preserved/Migrated**: V2 Hugging Face integration preserved, V3 can import V2 references
+- **Related cost-gating follow-up**: Generation is the expensive half (GPU-seconds per image, unlike cheap vision reads). Do not offer unlimited generation to creators; mirror ChatGPT/Gemini practice with a small free daily allowance, then BYOK or paid credits. Enforce hard per-day caps and meter before enabling signups (phased Private -> Gated -> BYOK).
 - **Tests/Success Criteria**: Can generate reference via Hugging Face, provider abstraction works, references persist
 - **Must Complete Before V3.16**: Provider abstraction tested, Hugging Face provider tested, Reference CRUD tested
 
